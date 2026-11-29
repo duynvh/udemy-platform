@@ -18,4 +18,4 @@ Phase 4 · Size M · Dependencies: T15
 - `frontend/src/app/theme.ts`
 - `frontend/src/app/AppShell.tsx`
 - `frontend/src/app/router.tsx` (home and not-found pages inline as small components)
-- `frontend/src/app/AppShell.test.tsx`
+- `frontend/tests/app/AppShell.test.tsx` (tests outside `src`: spec/SPEC-frontend-test-layout.md)

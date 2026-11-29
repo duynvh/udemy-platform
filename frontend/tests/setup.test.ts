@@ -1,18 +1,6 @@
-import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-import { apiServer } from "./test/setup";
-import { App } from "./App";
-
-describe("App", () => {
-  it("render_initialLoad_showsAppHeading", () => {
-    render(<App />);
-
-    expect(
-      screen.getByRole("heading", { level: 1, name: "Course Marketplace" }),
-    ).toBeInTheDocument();
-  });
-});
+import { apiServer } from "./setup";
 
 describe("test setup", () => {
   it("fetch_withMswHandler_returnsStubbedResponse", async () => {

@@ -15,8 +15,9 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
-    setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    // Tests live outside src/, mirroring its paths (spec/SPEC-frontend-test-layout.md).
+    setupFiles: ["./tests/setup.ts"],
+    include: ["tests/**/*.test.{ts,tsx}"],
     restoreMocks: true,
   },
 });

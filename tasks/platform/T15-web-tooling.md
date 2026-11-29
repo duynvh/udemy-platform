@@ -19,4 +19,4 @@ Phase 4 · Size M · Dependencies: none (can start after Checkpoint 1)
 - `frontend/vite.config.ts`
 - `frontend/tsconfig.json`
 - `frontend/eslint.config.js`
-- `frontend/src/test/setup.ts`
+- `frontend/tests/setup.ts` (moved out of `src` in T16: spec/SPEC-frontend-test-layout.md)

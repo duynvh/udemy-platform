@@ -44,7 +44,7 @@ cd backend
 cd ..
 npm --prefix frontend run dev | test | lint | build | e2e
 npm --prefix frontend run api:generate              # Orval client from backend/marketplace-api/target/openapi.json
-npm --prefix frontend test -- src/path/File.test.tsx   # single Vitest file
+npm --prefix frontend test -- tests/path/File.test.tsx # single Vitest file (tests/ mirrors src/)
 ```
 
 - Testcontainers finds Podman through `npipe:////./pipe/docker_engine` with no configuration. Fully qualified images need `asCompatibleSubstituteFor(...)`. Shared containers: `backend/marketplace-api/src/test/java/com/marketplace/TestcontainersConfiguration.java`.

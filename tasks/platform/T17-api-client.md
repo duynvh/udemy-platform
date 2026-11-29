@@ -19,5 +19,5 @@ Phase 4 · Size M · Dependencies: T13, T16
 - `backend/marketplace-api/pom.xml` (springdoc)
 - `frontend/orval.config.ts`
 - `frontend/src/shared/api/apiFetch.ts`
-- `frontend/src/shared/api/apiFetch.test.ts`
+- `frontend/tests/shared/api/apiFetch.test.ts` (tests outside `src`: spec/SPEC-frontend-test-layout.md)
 - `frontend/src/app/router.tsx` (home page uses the hook)
