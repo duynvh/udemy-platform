@@ -189,8 +189,13 @@ services:
       - "127.0.0.1:8180:8080"
     volumes:
       - ./keycloak/marketplace-realm.json:/opt/keycloak/data/import/marketplace-realm.json:ro
+      # Custom login messages (realm loginTheme "marketplace"). Dev mode does not cache themes.
+      - ./keycloak/themes/marketplace:/opt/keycloak/themes/marketplace:ro
     depends_on:
       postgres:
+        condition: service_healthy
+      # Verification and reset-password emails go to Mailpit (realm smtpServer).
+      mailpit:
         condition: service_healthy
     healthcheck:
       # The image has no curl; send a raw HTTP request to the management port (9000, inside the container only).

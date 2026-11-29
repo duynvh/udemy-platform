@@ -3,10 +3,19 @@
   "displayName": "Course Marketplace",
   "enabled": true,
   "sslRequired": "external",
-  "registrationAllowed": false,
+  "registrationAllowed": true,
   "registrationEmailAsUsername": true,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
+  "loginTheme": "marketplace",
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@marketplace.local",
+    "fromDisplayName": "Course Marketplace"
+  },
   "accessTokenLifespan": 300,
   "roles": {
     "realm": [
