@@ -1,0 +1,5 @@
+dist
+coverage
+package-lock.json
+# Orval output (T17): generated, never edited or formatted by hand.
+src/shared/api/generated

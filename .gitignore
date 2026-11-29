@@ -1,9 +1,9 @@
 # Build output
 target/
-web/dist/
-web/coverage/
-web/playwright-report/
-web/test-results/
+frontend/dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
 
 # Local backend log files (Alloy tails them; the folder is kept with .gitkeep for the compose bind mount)
 backend/marketplace-api/logs/*.log*
