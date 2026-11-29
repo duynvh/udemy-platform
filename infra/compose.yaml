@@ -210,6 +210,8 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=15d
+      # Accepts pushed samples at /api/v1/write: k6 sends load test metrics this way (T22). Port 9090 is local only.
+      - --web.enable-remote-write-receiver
     ports:
       - "127.0.0.1:9090:9090"
     extra_hosts:
@@ -252,6 +254,28 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+
+  # ---------- Tools: started only on demand (profile "tools") ----------
+
+  k6:
+    # Load tests (spec: infra/k6). Run: podman compose -f infra/compose.yaml --profile tools run --rm k6 run /scripts/<name>.js
+    image: docker.io/grafana/k6:2.4.0@sha256:70949facc324f13a8903d24ee5b817ff32aca02bda3458389611e6aa4b38a097
+    profiles: ["tools"]
+    environment:
+      # Every run pushes its metrics to Prometheus (k6_* series), so Grafana shows load next to service metrics.
+      K6_OUT: experimental-prometheus-rw
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      # Percentiles as separate series (k6_http_req_duration_p95 ...); the default is p(99) only.
+      K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99),avg,max
+      K6_NO_USAGE_REPORT: "true"
+    extra_hosts:
+      # The BFF runs on the Windows host during development (same mapping as Prometheus).
+      - "devhost:192.168.127.254"
+    volumes:
+      - ./k6:/scripts:ro
+    depends_on:
+      prometheus:
+        condition: service_healthy
 
   # ---------- Exporters: infrastructure metrics for Prometheus (no host ports; Prometheus scrapes in the network) ----------
   # The images are distroless (no shell, no HTTP client). The health check only proves that the binary runs;

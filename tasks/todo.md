@@ -38,5 +38,5 @@ A task is done only when its learning note `docs/learn/platform/<task file name>
 - [x] [T19 CI build and test stages](platform/T19-ci-build-test.md) · note: [docs/learn/platform/T19-ci-build-test.md](../docs/learn/platform/T19-ci-build-test.md)
 - [x] [T20 Security scans](platform/T20-security-scans.md) · note: [docs/learn/platform/T20-security-scans.md](../docs/learn/platform/T20-security-scans.md)
 - [x] [T21 Images and SBOM](platform/T21-images-sbom.md) · note: [docs/learn/platform/T21-images-sbom.md](../docs/learn/platform/T21-images-sbom.md)
-- [ ] [T22 Load test setup](platform/T22-load-test-setup.md)
+- [x] [T22 Load test setup](platform/T22-load-test-setup.md) · note: [docs/learn/platform/T22-load-test-setup.md](../docs/learn/platform/T22-load-test-setup.md)
 - [ ] **Checkpoint 5:** all 7 success criteria of SPEC-platform.md pass · human review
