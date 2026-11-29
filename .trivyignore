@@ -1,0 +1,14 @@
+# Trivy exceptions. Each line needs a reason and an expiry date (exp:YYYY-MM-DD); after expiry the finding
+# fails the build again, so someone re-checks for a fixed base image. Decided by the user in T21 (2026-11-29).
+
+# Base gcr.io/distroless/java25-debian13:nonroot (marketplace-api, bff-gateway). Debian 13 has no fixed package yet.
+# libexpat1 2.9.0-1~deb13u1: denial of service in the native XML parser. The JVM uses its own XML parser.
+CVE-2026-113351 exp:2026-12-29
+CVE-2026-115506 exp:2026-12-29
+CVE-2026-117610 exp:2026-12-29
+CVE-2026-118370 exp:2026-12-29
+# libuuid1 2.41.5-0+deb13u1: the bugs are in util-linux tools (mount, nsenter); distroless ships only the library.
+CVE-2026-76642 exp:2026-12-29
+CVE-2026-78408 exp:2026-12-29
+CVE-2026-78409 exp:2026-12-29
+CVE-2026-78410 exp:2026-12-29

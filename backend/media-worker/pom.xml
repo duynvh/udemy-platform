@@ -14,6 +14,12 @@
     <name>Media Worker</name>
     <description>FFmpeg transcode worker; transcoding comes with the media module plan</description>
 
+    <properties>
+        <!-- Image from Dockerfile (Java 25 + FFmpeg), not Jib: a reactor-wide jib:dockerBuild must skip this module,
+             or it would build an image on the distroless base, which has no FFmpeg. -->
+        <jib.skip>true</jib.skip>
+    </properties>
+
     <dependencies>
         <dependency>
             <!-- Servlet server only for Actuator (port 8092); the worker has no business endpoints. -->

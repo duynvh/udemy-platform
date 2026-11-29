@@ -45,6 +45,14 @@
         <!-- CVE-2026-108106, CVE-2026-93451: snappy-java 1.1.10.7 → 1.1.10.9 -->
         <snappy-java.version>1.1.10.9</snappy-java.version>
 
+        <!-- Container images (T21). Jib builds marketplace-api and bff-gateway without a Dockerfile. -->
+        <jib-maven-plugin.version>3.5.2</jib-maven-plugin.version>
+        <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
+        <!-- Distroless Java 25, user nonroot (65532): no shell, no package manager. Pinned by digest. -->
+        <jib.base.image>gcr.io/distroless/java25-debian13:nonroot@sha256:6f372d8e28092f93b3227ba3f530d3cf7d67422569b24a35543a14fcbb9749e5</jib.base.image>
+        <!-- Local default; CI sets -Dimage.tag=<commit SHA>. -->
+        <image.tag>dev</image.tag>
+
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
@@ -121,6 +129,28 @@
                         </includes>
                     </configuration>
                 </plugin>
+                <plugin>
+                    <!-- Modules that ship as a Jib image declare this plugin; the configuration lives here once. -->
+                    <groupId>com.google.cloud.tools</groupId>
+                    <artifactId>jib-maven-plugin</artifactId>
+                    <version>${jib-maven-plugin.version}</version>
+                    <configuration>
+                        <from>
+                            <image>${jib.base.image}</image>
+                        </from>
+                        <to>
+                            <image>marketplace/${project.artifactId}:${image.tag}</image>
+                        </to>
+                        <container>
+                            <!-- Same user as the base image tag says; explicit, so a base change cannot make it root. -->
+                            <user>65532:65532</user>
+                            <!-- Fixed file times keep layers byte-identical between builds (good cache reuse);
+                                 the image creation time is the build time, so registries show when it was built. -->
+                            <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
+                            <filesModificationTime>EPOCH_PLUS_SECOND</filesModificationTime>
+                        </container>
+                    </configuration>
+                </plugin>
             </plugins>
         </pluginManagement>
 
@@ -128,6 +158,20 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+            </plugin>
+
+            <plugin>
+                <!-- SBOM: `./mvnw cyclonedx:makeAggregateBom` writes target/bom.json for all modules. No execution
+                     is bound, so normal builds do not change; declaring the plugin makes the "cyclonedx:" prefix work. -->
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+                <version>${cyclonedx-maven-plugin.version}</version>
+                <configuration>
+                    <outputFormat>json</outputFormat>
+                    <outputName>bom</outputName>
+                    <!-- Runtime view: what ships in the images. Test libraries are not part of the product. -->
+                    <includeTestScope>false</includeTestScope>
+                </configuration>
             </plugin>
 
             <plugin>

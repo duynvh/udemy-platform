@@ -1,0 +1,3 @@
+# The image needs only the Spring Boot jar; everything else stays out of the build context.
+*
+!target/media-worker-*.jar
