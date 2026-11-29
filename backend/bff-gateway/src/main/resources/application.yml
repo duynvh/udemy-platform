@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: bff-gateway
+  profiles:
+    # "local" sends traces to Alloy (application-local.yml). Tests activate "test" instead.
+    default: local
+  threads:
+    virtual:
+      enabled: true
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            # Every API call goes to the modular monolith. The browser never calls the backend directly.
+            - id: marketplace-api
+              uri: ${marketplace.backend-url}
+              predicates:
+                - Path=/api/**
+
+marketplace:
+  backend-url: ${BACKEND_URL:http://localhost:8090}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+logging:
+  structured:
+    format:
+      # Same JSON format as marketplace-api (T11): ECS with trace.id and span.id.
+      console: ecs
+    json:
+      rename:
+        traceId: trace.id
+        spanId: span.id
+
+management:
+  server:
+    # Actuator on its own port, never on the browser port (SPEC-platform, Security baseline).
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+    tags:
+      application: ${spring.application.name}
+  otlp:
+    metrics:
+      export:
+        # Prometheus scrapes metrics; the OpenTelemetry starter would also push them.
+        enabled: false
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}

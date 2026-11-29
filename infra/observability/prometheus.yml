@@ -18,6 +18,14 @@ scrape_configs:
         labels:
           service: marketplace-api
 
+  - job_name: bff
+    metrics_path: /actuator/prometheus
+    static_configs:
+      # BFF management port; the browser port 8080 does not expose Actuator.
+      - targets: ["devhost:8081"]
+        labels:
+          service: bff-gateway
+
   # Infrastructure exporters (infra/compose.yaml), reached by compose service name.
   - job_name: postgres
     static_configs:

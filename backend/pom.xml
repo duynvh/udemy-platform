@@ -21,7 +21,8 @@
 
     <modules>
         <module>marketplace-api</module>
-        <!-- Added by later tasks: bff-gateway (T13), media-worker (T14). -->
+        <module>bff-gateway</module>
+        <!-- Added by a later task: media-worker (T14). -->
     </modules>
 
     <properties>

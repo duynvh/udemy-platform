@@ -1,0 +1,8 @@
+# Profile "local" (default): the BFF runs on the host next to the Podman Compose stack.
+management:
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          # Grafana Alloy (infra/compose.yaml) forwards the spans to Tempo. Tests set no endpoint: no export.
+          endpoint: ${OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
