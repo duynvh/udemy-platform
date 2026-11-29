@@ -6,7 +6,7 @@ T20 — Security scans. Task file: [tasks/platform/T20-security-scans.md](../../
 
 | File | What it does |
 |---|---|
-| `.github/workflows/ci.yml` | Jobs `semgrep`, `gitleaks`, `dependency-scan` (stage C5). Scanner images pinned by tag and digest; `codeql-action/upload-sarif` pinned by SHA. |
+| `.github/workflows/ci.yml` | Jobs `semgrep`, `gitleaks`, `dependency-scan` (stage C5). Scanner images pinned by tag and digest; `codeql-action/upload-sarif` pinned by SHA. Maven cache: restore in every Java job, save only in `java-integration` (user decision after a 429 in CI). |
 | `.gitleaks.toml` | Default rules plus one allowlist: only dummy values (`local-…`, two named values) and only in `infra/.env.example` (AND condition). |
 | `.semgrepignore` | Generated Orval code, dependencies, build output, and one reviewed file (`infra/rustfs/public-assets-policy.json`). |
 
@@ -72,6 +72,7 @@ Tests prove that the code does what we want; they do not prove that it does noth
 - Old Gitleaks syntax: the task's `detect -s … --no-git` is now `gitleaks dir <path>` (v8.30); `gitleaks git <path>` scans history.
 - A `.semgrepignore` without the default entries: it replaces Semgrep's built-in ignore list, so `node_modules` gets scanned.
 - Testing a scanner only on clean code: plant a known bad sample to prove it fails.
+- Sharing one `setup-java` cache key between jobs that need different dependencies. The first job to finish (`java-lint`, Spotless only) saved a nearly empty `~/.m2`; caches are immutable, so every later run downloaded the rest, and the first CI run of T20 failed with Maven Central 429 in `java-unit` (passed on re-run). Fix: `actions/cache/restore` in all Java jobs; only `java-integration` saves, after it also resolves the plugins and dependencies of the lint and scan jobs.
 
 # Small example
 

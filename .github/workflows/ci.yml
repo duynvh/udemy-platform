@@ -41,8 +41,14 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: maven
-          cache-dependency-path: backend/**/pom.xml
+      # Restore only: java-integration is the single job that saves the Maven cache (see there).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: Check Java formatting (palantir-java-format)
         run: ./mvnw --batch-mode --no-transfer-progress spotless:check
 
@@ -84,8 +90,14 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: maven
-          cache-dependency-path: backend/**/pom.xml
+      # Restore only: java-integration is the single job that saves the Maven cache (see there).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: Unit tests
         run: ./mvnw --batch-mode --no-transfer-progress test
       - name: Upload test reports
@@ -135,8 +147,21 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: maven
-          cache-dependency-path: backend/**/pom.xml
+      # The only job that saves the Maven cache: it downloads the most, and it fills the rest below.
+      # One saver avoids the race where the smallest job (java-lint) saves a nearly empty repository
+      # first and every later run downloads again (Maven Central then answers 429 Too Many Requests).
+      # actions/cache saves after the job, only on success, and only when the exact key was missing.
+      - id: maven-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
+      - name: Fill the cache for the lint and scan jobs
+        if: steps.maven-cache.outputs.cache-hit != 'true'
+        run: ./mvnw --batch-mode --no-transfer-progress spotless:check dependency:resolve dependency:resolve-plugins
       # Testcontainers uses the runner's Docker engine (no Podman in CI). Includes the JaCoCo gate.
       - name: Integration tests and coverage gate
         run: ./mvnw --batch-mode --no-transfer-progress verify
@@ -211,8 +236,14 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: maven
-          cache-dependency-path: backend/**/pom.xml
+      # Restore only: java-integration is the single job that saves the Maven cache (see there).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-${{ runner.os }}-
       # Trivy reads pom.xml files; without a local repository it downloads every parent POM and BOM
       # one by one, and Maven Central answers 429 Too Many Requests. Maven fills ~/.m2 first (cached).
       - name: Resolve Maven dependencies
