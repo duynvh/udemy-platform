@@ -21,7 +21,7 @@ A task is done only when its learning note `docs/learn/platform/<task file name>
 
 ## Phase 3: Observability
 - [x] [T10 Metrics path](platform/T10-metrics-path.md) · note: [docs/learn/platform/T10-metrics-path.md](../docs/learn/platform/T10-metrics-path.md)
-- [ ] [T11 Traces and logs path](platform/T11-traces-logs-path.md)
+- [x] [T11 Traces and logs path](platform/T11-traces-logs-path.md) · note: [docs/learn/platform/T11-traces-logs-path.md](../docs/learn/platform/T11-traces-logs-path.md)
 - [ ] [T12 Dashboards and exporters](platform/T12-dashboards-exporters.md)
 - [ ] **Checkpoint 3:** metrics in Prometheus · trace in Tempo linked to log in Loki · human review
 

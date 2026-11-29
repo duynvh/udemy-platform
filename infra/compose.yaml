@@ -242,11 +242,70 @@ services:
     depends_on:
       prometheus:
         condition: service_healthy
+      tempo:
+        condition: service_healthy
+      loki:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/api/health"]
       interval: 10s
       timeout: 5s
       retries: 20
+
+  tempo:
+    image: docker.io/grafana/tempo:3.1.1
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    # No host ports: applications send to Alloy, Grafana queries port 3200 inside the compose network.
+    volumes:
+      - ./observability/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    healthcheck:
+      # Distroless image (no shell, no wget): the Tempo binary checks its own /ready endpoint.
+      test: ["CMD", "/tempo", "-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  loki:
+    image: docker.io/grafana/loki:3.7.11
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    # No host ports: Alloy pushes and Grafana queries port 3100 inside the compose network.
+    volumes:
+      - ./observability/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    # No healthcheck: the distroless image has no shell or HTTP client, and the Loki binary has no health flag.
+    # Alloy retries pushes until Loki is ready; check readiness with Grafana's Loki data source test.
+
+  alloy:
+    image: docker.io/grafana/alloy:v1.22.0
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+      - /etc/alloy/config.alloy
+    ports:
+      # OTLP from apps on the host (backend, BFF): gRPC 4317, HTTP 4318.
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./observability/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      # Podman API socket of the rootless machine (see volume "podman-socket"; a plain bind path is rewritten to C:\).
+      - podman-socket:/var/run/podman:ro
+      # Backend log file (backend runs on Windows during development).
+      - ../backend/marketplace-api/logs:/var/log/marketplace-api:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      tempo:
+        condition: service_healthy
+      loki:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/12345 && printf 'GET /-/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
 
 volumes:
   postgres-data:
@@ -256,3 +315,14 @@ volumes:
   rustfs-data:
   prometheus-data:
   grafana-data:
+  tempo-data:
+  loki-data:
+  alloy-data:
+  podman-socket:
+    # Bind mount created inside the Podman machine, so the path is not translated to a Windows path.
+    # Rootless machine: user 1000. A rootful machine uses /run/podman.
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /run/user/1000/podman

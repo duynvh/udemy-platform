@@ -5,6 +5,9 @@ web/coverage/
 web/playwright-report/
 web/test-results/
 
+# Local backend log files (Alloy tails them; the folder is kept with .gitkeep for the compose bind mount)
+backend/marketplace-api/logs/*.log*
+
 # Dependencies
 node_modules/
 

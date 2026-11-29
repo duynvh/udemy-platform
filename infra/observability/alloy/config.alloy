@@ -1,0 +1,99 @@
+// Grafana Alloy: one agent for traces and logs (architecture §11; Promtail is deprecated).
+// Traces: applications -> OTLP (4317 gRPC, 4318 HTTP) -> Tempo.
+// Logs:   container stdout (Podman API socket) and the backend log file -> Loki, label "service".
+
+// ---------- Traces ----------
+
+otelcol.receiver.otlp "apps" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+  output {
+    traces = [otelcol.processor.batch.default.input]
+  }
+}
+
+otelcol.processor.batch "default" {
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+    // Plain gRPC inside the compose network only.
+    tls {
+      insecure = true
+    }
+  }
+}
+
+// ---------- Container logs ----------
+
+// The rootless Podman API socket (infra/compose.yaml, volume "podman-socket"). Podman serves the Docker API.
+discovery.docker "containers" {
+  host = "unix:///var/run/podman/podman.sock"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  // Compose service name, for example "postgres" or "keycloak".
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/podman/podman.sock"
+  targets       = discovery.relabel.containers.output
+  relabel_rules = discovery.relabel.containers.rules
+  forward_to    = [loki.write.local.receiver]
+}
+
+// ---------- Backend log file ----------
+
+// The backend runs on Windows during development, not in a container (user decision in T11).
+// It writes ECS JSON to backend/marketplace-api/logs; compose mounts that folder here read-only.
+local.file_match "backend" {
+  path_targets = [{
+    __path__ = "/var/log/marketplace-api/*.log",
+    service  = "marketplace-api",
+  }]
+}
+
+loki.source.file "backend" {
+  targets    = local.file_match.backend.targets
+  forward_to = [loki.process.backend.receiver]
+  // The Windows folder reaches the WSL machine through a network file system without change events.
+  file_watch {
+    min_poll_frequency = "1s"
+    max_poll_frequency = "1s"
+  }
+}
+
+loki.process "backend" {
+  // Low-cardinality label for the level; trace.id stays in the line (derived field in Grafana).
+  stage.json {
+    expressions = { level = "log.level" }
+  }
+  stage.labels {
+    values = { level = "" }
+  }
+  // Remove the file path label: one stream per service, not per file.
+  stage.label_drop {
+    values = ["filename"]
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
