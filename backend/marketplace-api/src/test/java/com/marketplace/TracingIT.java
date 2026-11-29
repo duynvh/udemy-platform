@@ -52,11 +52,10 @@ class TracingIT {
                 .toBodilessEntity();
 
         await().atMost(EXPORT_TIMEOUT)
-                .untilAsserted(() -> assertThat(spanExporter.exportedSpans())
-                        .anySatisfy(span -> {
-                            assertThat(span.getTraceId()).isEqualTo(CALLER_TRACE_ID);
-                            assertThat(span.getName()).contains("/api/v1/ping");
-                        }));
+                .untilAsserted(() -> assertThat(spanExporter.exportedSpans()).anySatisfy(span -> {
+                    assertThat(span.getTraceId()).isEqualTo(CALLER_TRACE_ID);
+                    assertThat(span.getName()).contains("/api/v1/ping");
+                }));
     }
 
     @Test

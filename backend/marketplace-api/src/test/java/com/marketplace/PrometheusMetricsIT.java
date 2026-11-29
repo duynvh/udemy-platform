@@ -26,7 +26,11 @@ class PrometheusMetricsIT {
 
     @Test
     void prometheusEndpoint_afterPing_exposesRequestHistogramBuckets() {
-        restClient.get().uri("http://localhost:" + serverPort + "/api/v1/ping").retrieve().toBodilessEntity();
+        restClient
+                .get()
+                .uri("http://localhost:" + serverPort + "/api/v1/ping")
+                .retrieve()
+                .toBodilessEntity();
 
         String metrics = restClient
                 .get()
@@ -35,6 +39,20 @@ class PrometheusMetricsIT {
                 .body(String.class);
 
         assertThat(metrics).contains("http_server_requests_seconds_bucket{").contains("uri=\"/api/v1/ping\"");
+    }
+
+    @Test
+    void prometheusEndpoint_anyTime_exposesLiveVirtualThreads() {
+        String metrics = restClient
+                .get()
+                .uri("http://localhost:" + managementPort + "/actuator/prometheus")
+                .retrieve()
+                .body(String.class);
+
+        assertThat(metrics)
+                .contains("jvm_threads_virtual_live{")
+                .contains("scheduling_status=\"mounted\"")
+                .contains("scheduling_status=\"queued\"");
     }
 
     @Test

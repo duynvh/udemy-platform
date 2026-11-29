@@ -1,0 +1,53 @@
+{
+  "uid": "kafka",
+  "title": "Kafka",
+  "description": "Topic throughput and consumer lag from kafka-exporter (architecture §11.4).",
+  "tags": ["marketplace", "kafka"],
+  "editable": false,
+  "schemaVersion": 41,
+  "time": { "from": "now-1h", "to": "now" },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Brokers",
+      "description": "Brokers in the cluster seen by the exporter. 0 or no value: exporter cannot reach Kafka.",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(kafka_brokers)" }]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Messages in per topic",
+      "description": "Increase of the partition end offsets per second. Internal topics (__*) are hidden.",
+      "gridPos": { "x": 4, "y": 0, "w": 10, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (topic) (rate(kafka_topic_partition_current_offset{topic!~\"__.*\"}[$__rate_interval]))",
+          "legendFormat": "{{topic}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Consumer lag per group",
+      "description": "Messages not yet consumed, summed over the partitions of each consumer group.",
+      "gridPos": { "x": 14, "y": 0, "w": 10, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (consumergroup) (kafka_consumergroup_lag)",
+          "legendFormat": "{{consumergroup}}"
+        }
+      ]
+    }
+  ]
+}

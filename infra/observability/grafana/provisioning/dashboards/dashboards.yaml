@@ -1,0 +1,11 @@
+# Dashboards from files (infra/observability/grafana/dashboards), loaded at start. Edit the JSON in Git, not in the UI.
+apiVersion: 1
+
+providers:
+  - name: marketplace
+    folder: Marketplace
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

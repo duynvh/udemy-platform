@@ -17,3 +17,16 @@ scrape_configs:
       - targets: ["devhost:8091"]
         labels:
           service: marketplace-api
+
+  # Infrastructure exporters (infra/compose.yaml), reached by compose service name.
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  - job_name: kafka
+    static_configs:
+      - targets: ["kafka-exporter:9308"]
+
+  - job_name: valkey
+    static_configs:
+      - targets: ["redis-exporter:9121"]
