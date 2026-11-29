@@ -35,6 +35,8 @@
         <testcontainers.version>2.0.5</testcontainers.version>
         <!-- Same ArchUnit version that spring-modulith-core 2.0.x uses; avoids two ArchUnit versions on the test classpath. -->
         <archunit.version>1.4.2</archunit.version>
+        <!-- springdoc 3.x supports Spring Boot 4. -->
+        <springdoc.version>3.2.1</springdoc.version>
 
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
@@ -64,6 +66,11 @@
                 <groupId>com.tngtech.archunit</groupId>
                 <artifactId>archunit-junit5</artifactId>
                 <version>${archunit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+                <version>${springdoc.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.testcontainers</groupId>

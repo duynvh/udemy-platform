@@ -30,6 +30,14 @@ spring:
 server:
   port: ${SERVER_PORT:8090}
 
+springdoc:
+  # The API contract is internal (frontend generator, reviews); the BFF and ingress never expose it.
+  use-management-port: true
+  # Stable key order: the exported target/openapi.json and the generated client change only when the API changes.
+  writer-with-order-by-keys: true
+  # Controllers return JSON (or Problem Details); "*/*" would leave the client guessing the body type.
+  default-produces-media-type: application/json
+
 logging:
   structured:
     format:
@@ -48,7 +56,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,prometheus
+        # openapi: springdoc's document at /actuator/openapi (management port only, never public).
+        include: health,info,prometheus,openapi
   metrics:
     distribution:
       percentiles-histogram:

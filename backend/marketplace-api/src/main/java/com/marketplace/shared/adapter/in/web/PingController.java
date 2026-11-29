@@ -13,8 +13,9 @@ class PingController {
 
     record PingResponse(String status) {}
 
+    // The method name is the OpenAPI operationId: Orval generates getPing() and useGetPing() from it.
     @GetMapping("/api/v1/ping")
-    PingResponse ping() {
+    PingResponse getPing() {
         return new PingResponse("ok");
     }
 }
