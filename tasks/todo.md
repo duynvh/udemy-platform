@@ -31,7 +31,7 @@ A task is done only when its learning note `docs/learn/platform/<task file name>
 - [x] [T15 Web tooling](platform/T15-web-tooling.md) · note: [docs/learn/platform/T15-web-tooling.md](../docs/learn/platform/T15-web-tooling.md)
 - [x] [T16 Web app shell](platform/T16-web-app-shell.md) · note: [docs/learn/platform/T16-web-app-shell.md](../docs/learn/platform/T16-web-app-shell.md)
 - [x] [T17 API client generation](platform/T17-api-client.md) · note: [docs/learn/platform/T17-api-client.md](../docs/learn/platform/T17-api-client.md)
-- [ ] [T18 E2E setup](platform/T18-e2e-setup.md)
+- [x] [T18 E2E setup](platform/T18-e2e-setup.md) · note: [docs/learn/platform/T18-e2e-setup.md](../docs/learn/platform/T18-e2e-setup.md)
 - [ ] **Checkpoint 4:** one trace BFF → backend · web shell runs · web test and lint pass · human review
 
 ## Phase 5: CI and security

@@ -9,7 +9,9 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   // Build output and generated code (Orval, T17) are not linted.
-  { ignores: ["dist", "coverage", "src/shared/api/generated"] },
+  {
+    ignores: ["dist", "coverage", "playwright-report", "test-results", "src/shared/api/generated"],
+  },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

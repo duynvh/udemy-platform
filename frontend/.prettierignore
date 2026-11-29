@@ -1,5 +1,8 @@
 dist
 coverage
+# Playwright output (git-ignored too)
+playwright-report
+test-results
 package-lock.json
 # Orval output (T17): generated, never edited or formatted by hand.
 src/shared/api/generated
