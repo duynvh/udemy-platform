@@ -9,6 +9,7 @@ T20 — Security scans. Task file: [tasks/platform/T20-security-scans.md](../../
 | `.github/workflows/ci.yml` | Jobs `semgrep`, `gitleaks`, `dependency-scan` (stage C5). Scanner images pinned by tag and digest; `codeql-action/upload-sarif` pinned by SHA. Maven cache: restore in every Java job, save only in `java-integration` (user decision after a 429 in CI). |
 | `.gitleaks.toml` | Default rules plus one allowlist: only dummy values (`local-…`, two named values) and only in `infra/.env.example` (AND condition). |
 | `.semgrepignore` | Generated Orval code, dependencies, build output, and one reviewed file (`infra/rustfs/public-assets-policy.json`). |
+| `backend/pom.xml` | Security pins (user decision): `lz4-java` 1.10.1 → 1.11.4 (CVE-2026-106451), `snappy-java` 1.1.10.7 → 1.1.10.9 (CVE-2026-108106, CVE-2026-93451). Both come from `kafka-clients` 4.1.2; remove when Spring Boot manages fixed versions. |
 
 Jobs:
 
@@ -72,7 +73,8 @@ Tests prove that the code does what we want; they do not prove that it does noth
 - Old Gitleaks syntax: the task's `detect -s … --no-git` is now `gitleaks dir <path>` (v8.30); `gitleaks git <path>` scans history.
 - A `.semgrepignore` without the default entries: it replaces Semgrep's built-in ignore list, so `node_modules` gets scanned.
 - Testing a scanner only on clean code: plant a known bad sample to prove it fails.
-- Sharing one `setup-java` cache key between jobs that need different dependencies. The first job to finish (`java-lint`, Spotless only) saved a nearly empty `~/.m2`; caches are immutable, so every later run downloaded the rest, and the first CI run of T20 failed with Maven Central 429 in `java-unit` (passed on re-run). Fix: `actions/cache/restore` in all Java jobs; only `java-integration` saves, after it also resolves the plugins and dependencies of the lint and scan jobs.
+- Caching or mounting a Maven folder without reading `.mvn/settings.xml`. This project sets `localRepository` to `~/.m2/repository-marketplace`. Both `setup-java` (`cache: maven`) and my first single-saver cache stored `~/.m2/repository`, which stayed empty: only the wrapper (8.7 MiB) was cached, every CI run downloaded all dependencies, and the first T20 run failed with Maven Central 429 in `java-unit` (passed on re-run). Worse, Trivy got the same wrong folder: with `--offline-scan` it saw 18 Maven packages instead of 196 and reported 0 findings; the right folder showed 36 (3 unique HIGH). A green scanner that scans almost nothing is the most dangerous result. Fix: cache `~/.m2/repository-marketplace` (restore in all Java jobs, save only in `java-integration`), mount it as `/root/.m2/repository` for Trivy.
+- Trusting "0 vulnerabilities" without checking coverage: compare the package count (`--list-all-pkgs --format json`) with what the build really uses.
 
 # Small example
 
@@ -85,7 +87,7 @@ regexTarget = "secret"
 regexes = ['''^local-[a-z0-9-]+$''']
 ```
 
-Verified locally: Gitleaks history (17 commits) and working directory → no leaks; planted fake AWS key → 2 leaks, exit 1, then removed; token in `.env.example` → 1 leak, file restored; Semgrep with the 4 rule packs → 0 findings after the reviewed exclusion; Trivy offline → 0 HIGH/CRITICAL in 4 POMs and `package-lock.json`; actionlint → no issues.
+Verified locally: Gitleaks history (17 commits) and working directory → no leaks; planted fake AWS key → 2 leaks, exit 1, then removed; token in `.env.example` → 1 leak, file restored; Semgrep with the 4 rule packs → 0 findings after the reviewed exclusion; actionlint → no issues. Trivy: first "0 HIGH/CRITICAL" was wrong (wrong Maven folder, 18 packages); with the project repository 196 packages and 3 unique HIGH CVEs, fixed by the two pins.
 
 # How to think about this next time
 

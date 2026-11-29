@@ -44,8 +44,9 @@ jobs:
       # Restore only: java-integration is the single job that saves the Maven cache (see there).
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
+          # backend/.mvn/settings.xml sets the local repository to ~/.m2/repository-marketplace.
           path: |
-            ~/.m2/repository
+            ~/.m2/repository-marketplace
             ~/.m2/wrapper
           key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: maven-${{ runner.os }}-
@@ -93,8 +94,9 @@ jobs:
       # Restore only: java-integration is the single job that saves the Maven cache (see there).
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
+          # backend/.mvn/settings.xml sets the local repository to ~/.m2/repository-marketplace.
           path: |
-            ~/.m2/repository
+            ~/.m2/repository-marketplace
             ~/.m2/wrapper
           key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: maven-${{ runner.os }}-
@@ -154,8 +156,9 @@ jobs:
       - id: maven-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
+          # backend/.mvn/settings.xml sets the local repository to ~/.m2/repository-marketplace.
           path: |
-            ~/.m2/repository
+            ~/.m2/repository-marketplace
             ~/.m2/wrapper
           key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: maven-${{ runner.os }}-
@@ -239,8 +242,9 @@ jobs:
       # Restore only: java-integration is the single job that saves the Maven cache (see there).
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
+          # backend/.mvn/settings.xml sets the local repository to ~/.m2/repository-marketplace.
           path: |
-            ~/.m2/repository
+            ~/.m2/repository-marketplace
             ~/.m2/wrapper
           key: maven-${{ runner.os }}-${{ hashFiles('backend/**/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
           restore-keys: maven-${{ runner.os }}-
@@ -249,7 +253,9 @@ jobs:
       - name: Resolve Maven dependencies
         working-directory: backend
         run: ./mvnw --batch-mode --no-transfer-progress dependency:resolve dependency:resolve-plugins
+      # Trivy looks for POMs in /root/.m2/repository; the project repository is ~/.m2/repository-marketplace.
       - name: Trivy dependency scan (Maven and npm lockfile)
         run: >-
-          docker run --rm -v "${PWD}:/repo:ro" -v "${HOME}/.m2:/root/.m2:ro" -w /repo "${TRIVY_IMAGE}"
+          docker run --rm -v "${PWD}:/repo:ro" -v "${HOME}/.m2/repository-marketplace:/root/.m2/repository:ro"
+          -w /repo "${TRIVY_IMAGE}"
           fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --offline-scan --no-progress .

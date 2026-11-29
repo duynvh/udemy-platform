@@ -38,6 +38,13 @@
         <!-- springdoc 3.x supports Spring Boot 4. -->
         <springdoc.version>3.2.1</springdoc.version>
 
+        <!-- Security pins for libraries that kafka-clients 4.1.2 brings in (Trivy, T20). Remove a pin when
+             Spring Boot manages a kafka-clients with this version or newer. -->
+        <!-- CVE-2026-106451: lz4-java 1.10.1 → 1.11.4 -->
+        <lz4-java.version>1.11.4</lz4-java.version>
+        <!-- CVE-2026-108106, CVE-2026-93451: snappy-java 1.1.10.7 → 1.1.10.9 -->
+        <snappy-java.version>1.1.10.9</snappy-java.version>
+
         <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
@@ -71,6 +78,16 @@
                 <groupId>org.springdoc</groupId>
                 <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
                 <version>${springdoc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>at.yawk.lz4</groupId>
+                <artifactId>lz4-java</artifactId>
+                <version>${lz4-java.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.xerial.snappy</groupId>
+                <artifactId>snappy-java</artifactId>
+                <version>${snappy-java.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.testcontainers</groupId>
