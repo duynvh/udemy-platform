@@ -1,23 +1,21 @@
-# Implementation Plan: platform
+# Implementation Plan: identity
 
-Source spec: [spec/SPEC-platform.md](../spec/SPEC-platform.md) · Capability map: [spec/capability-map.md](../spec/capability-map.md)
+Source spec: [spec/SPEC-identity.md](../spec/SPEC-identity.md) · Capability map: [spec/capability-map.md](../spec/capability-map.md) · Previous plan: [platform](platform/plan.md)
 
 ## Overview
 
-Build the foundation that every business module uses: Maven build, backend skeleton, shared kernel, architecture tests, local infrastructure in `infra/compose.yaml` on Podman, observability, BFF and worker skeletons, web app shell, and CI with security gates. No business feature.
+Let a visitor sign up, log in, edit the profile, become an instructor, and delete the account. Keycloak owns credentials and login. The `identity` module (`com.marketplace.identity`, schema `identity`) owns the profile and the actions that change roles or delete accounts.
 
-Repository layout: `backend/` is the Maven root (parent `pom.xml`, wrapper, modules `marketplace-api`, `bff-gateway`, `media-worker`). `frontend/` holds the React app. Run Maven commands in `backend/`.
-
-Each task is in its own file in [`tasks/platform/`](platform/). The checklist is in [todo.md](todo.md).
+Each task is in its own file in [`tasks/identity/`](identity/). The checklist is in [todo.md](todo.md).
 
 ## Architecture Decisions
 
-- **Walking skeleton first.** `GET /api/v1/ping` is the one path that crosses web → BFF → backend. Every phase makes this path observable or safer. Business modules replace it later.
-- **Compose is independent from Maven.** `infra/` and `backend/` do not share files. Phase 2 can run in parallel with Phase 1.
-- **Testcontainers for tests, Compose for running.** Tests never need `podman compose up`. Both run on the local Podman machine.
-- **Minimal Keycloak realm here.** Only the realm and clients needed for the BFF route. Full realm settings (MFA, password policy, roles) are in the `identity` plan.
-- **No OAuth in the BFF yet.** The BFF here is a plain relay. Login, session, and CSRF are in the `bff-gateway` plan.
-- **ArchUnit rules allow empty matches.** There are no business modules yet. `allowEmptyShould(true)` keeps the rules active for later modules.
+- **Minimal BFF login in this plan (user decision).** The spec's success criteria need a browser login, and `bff-gateway` comes after `identity` in the build order. T05 adds OAuth2 login, token relay, `/bff/session`, logout, and the CSRF cookie with an in-memory session. The `bff-gateway` plan adds the Valkey session, rate limits, CSP, and the 30-minute idle rule.
+- **Roles come from the token.** `/api/v1/me` reads roles and `emailVerified` from the JWT. After a role change the BFF must refresh the token (T11), so the next `/api/v1/me` shows the new role.
+- **Keycloak Admin API through `RestClient`.** No Keycloak admin client library. The adapter uses client credentials of the `backend-admin` client (role `manage-users` only).
+- **Keycloak in tests: plain `GenericContainer`.** Same image as Compose, realm file mounted. No extra Testcontainers library.
+- **Profile creation is idempotent.** Two first requests of one new subject can arrive at the same time. The insert uses the subject as primary key and ignores a duplicate.
+- **No endpoint takes a user id.** Every `/api/v1/me` path reads the subject from the token. This is the guard for success criterion 6.
 
 ## Dependency graph
 
@@ -25,147 +23,135 @@ Each task is in its own file in [`tasks/platform/`](platform/). The checklist is
 
 ```mermaid
 flowchart LR
-    P1["P1 Build skeleton<br/>T01-T05<br/>Maven, backend, kernel, rules"] --> P2["P2 Infrastructure<br/>T06-T09<br/>Compose, Keycloak, RustFS, Testcontainers"]
-    P2 --> P3["P3 Observability<br/>T10-T12<br/>Metrics, traces, logs, dashboards"]
-    P3 --> P4["P4 Edge and web<br/>T13-T18<br/>BFF, worker, web shell, Orval, Playwright"]
-    P4 --> P5["P5 CI and security<br/>T19-T22<br/>Pipeline, scans, images, k6"]
+    P1["P1 Realm<br/>T01-T02<br/>Sign-up, email, account protection"] --> P2["P2 Backend auth<br/>T03-T04<br/>JWT validation, GET /me"]
+    P2 --> P3["P3 Browser login<br/>T05-T06<br/>BFF login, web session"]
+    P3 --> P4["P4 Profile<br/>T07-T08<br/>Edit profile, avatar"]
+    P3 --> P5["P5 Account lifecycle<br/>T09-T13<br/>Instructor, delete, suspend, E2E"]
 ```
 
-### Level 2 — Phase 1: Build skeleton
+### Level 2 — Phase 1: Realm
 
 ```mermaid
 flowchart LR
-    T01["T01 Maven parent<br/>Wrapper, Spotless, JaCoCo"] --> T02["T02 Backend app<br/>Ping endpoint, health"]
-    T02 --> T03["T03 Problem handler<br/>RFC 9457 errors"]
-    T02 --> T04["T04 Shared kernel types<br/>PageQuery, PageResult, Money"]
-    T02 --> T05["T05 Architecture tests<br/>ArchUnit, Modulith verify"]
+    T01["T01 Sign-up and email<br/>Registration, Mailpit, theme message"] --> T02["T02 Account protection<br/>Password policy, lockout, OTP, admin client"]
 ```
 
-### Level 2 — Phase 2: Infrastructure
+### Level 2 — Phase 2: Backend auth
 
 ```mermaid
 flowchart LR
-    T06["T06 Compose data stores<br/>Postgres, Valkey, Kafka, OpenSearch, RustFS, Mailpit"] --> T07["T07 Keycloak<br/>Minimal realm import"]
-    T06 --> T08["T08 RustFS init<br/>Buckets, CORS, lifecycle"]
-    T06 --> T09["T09 Backend to infra<br/>Datasource, Flyway, Testcontainers"]
-    T02["T02 Backend app<br/>From Phase 1"] --> T09
+    T02["T02 Account protection<br/>From Phase 1"] --> T03["T03 Resource server<br/>JWT, audience, role mapping"]
+    T03 --> T04["T04 GET /api/v1/me<br/>Profile created on first request"]
 ```
 
-### Level 2 — Phase 3: Observability
+### Level 2 — Phase 3: Browser login
 
 ```mermaid
 flowchart LR
-    T09["T09 Backend to infra<br/>From Phase 2"] --> T10["T10 Metrics path<br/>Prometheus, Grafana"]
-    T10 --> T11["T11 Traces and logs path<br/>Alloy, Tempo, Loki"]
-    T10 --> T12["T12 Dashboards<br/>Service overview, Kafka, exporters"]
+    T04["T04 GET /api/v1/me<br/>From Phase 2"] --> T05["T05 BFF login<br/>OAuth2 client, token relay, CSRF"]
+    T05 --> T06["T06 Web session<br/>useSession, login and logout menu"]
 ```
 
-### Level 2 — Phase 4: Edge and web
+### Level 2 — Phase 4: Profile
 
 ```mermaid
 flowchart LR
-    T11["T11 Traces and logs<br/>From Phase 3"] --> T13["T13 BFF skeleton<br/>Relay /api to backend"]
-    T11 --> T14["T14 Media worker skeleton<br/>Boot app, FFmpeg check"]
-    T15["T15 Web tooling<br/>Vite, TS, ESLint, Vitest"] --> T16["T16 Web app shell<br/>MUI theme, header, home"]
-    T13 --> T17["T17 API client<br/>springdoc, Orval, apiFetch"]
-    T16 --> T17
-    T17 --> T18["T18 E2E setup<br/>Playwright, axe smoke"]
+    T06["T06 Web session<br/>From Phase 3"] --> T07["T07 Edit profile<br/>PUT /me, profile form"]
+    T07 --> T08["T08 Avatar upload<br/>Presigned PUT to public-assets"]
 ```
 
-### Level 2 — Phase 5: CI and security
+### Level 2 — Phase 5: Account lifecycle
 
 ```mermaid
 flowchart LR
-    T18["T18 E2E setup<br/>From Phase 4"] --> T19["T19 CI build and test<br/>Stages C1-C4"]
-    T19 --> T20["T20 Security scans<br/>Semgrep, Gitleaks, dependencies"]
-    T20 --> T21["T21 Images and SBOM<br/>Jib, web image, Trivy, CycloneDX"]
-    T13["T13 BFF skeleton<br/>From Phase 4"] --> T22["T22 Load test setup<br/>k6 service, ping script"]
+    T06["T06 Web session<br/>From Phase 3"] --> T09["T09 Keycloak admin adapter<br/>Add role, disable, delete"]
+    T06 --> T10["T10 Identity events<br/>Outbox to identity.user.v1"]
+    T09 --> T11["T11 Become instructor<br/>Role, token refresh, teach page"]
+    T10 --> T11
+    T09 --> T12["T12 Delete and suspend<br/>GDPR delete, admin suspend"]
+    T10 --> T12
+    T11 --> T13["T13 Identity E2E<br/>Sign-up to instructor menu"]
+    T12 --> T13
 ```
 
 ## Task List
 
-### Phase 1: Build skeleton
-- [ ] [T01 Maven parent and wrapper](platform/T01-maven-parent.md) — S
-- [ ] [T02 Backend application with ping endpoint](platform/T02-backend-app.md) — M
-- [ ] [T03 Problem Details handler](platform/T03-problem-handler.md) — S
-- [ ] [T04 Shared kernel types](platform/T04-shared-kernel-types.md) — M
-- [ ] [T05 Architecture tests](platform/T05-architecture-tests.md) — S
+### Phase 1: Realm
+- [ ] [T01 Sign-up with email verification](identity/T01-signup-email-verification.md) — M
+- [ ] [T02 Account protection and admin client](identity/T02-account-protection.md) — M
 
-### Checkpoint 1: Build skeleton
-- [ ] `./mvnw verify` passes on a clean clone
-- [ ] `GET http://localhost:8091/actuator/health` returns `UP` (backend has no database dependency yet)
+### Checkpoint 1: Realm
+- [ ] Sign-up in the Keycloak login page sends a verification email to Mailpit (criterion 1, Keycloak part)
+- [ ] Existing email shows "Email already registered" (criterion 2)
+- [ ] Six wrong passwords lock the account for 15 minutes (criterion 3)
 - [ ] Human review
 
-### Phase 2: Infrastructure
-- [ ] [T06 Compose data stores](platform/T06-compose-data-stores.md) — M
-- [ ] [T07 Keycloak with minimal realm](platform/T07-keycloak-minimal-realm.md) — S
-- [ ] [T08 RustFS buckets init](platform/T08-rustfs-init.md) — S
-- [ ] [T09 Backend connects to infrastructure](platform/T09-backend-infra-connection.md) — M
+### Phase 2: Backend auth
+- [ ] [T03 Backend resource server](identity/T03-resource-server.md) — M
+- [ ] [T04 Get my profile](identity/T04-get-my-profile.md) — M
 
-### Checkpoint 2: Infrastructure
-- [ ] All Compose services healthy in < 3 min (spec criterion 1, without observability)
-- [ ] Backend starts against Compose and runs Flyway
-- [ ] `./mvnw verify` passes with Testcontainers
+### Checkpoint 2: Backend auth
+- [ ] `./mvnw verify` passes with a real Keycloak token in an integration test
 - [ ] Human review
 
-### Phase 3: Observability
-- [ ] [T10 Metrics path](platform/T10-metrics-path.md) — M
-- [ ] [T11 Traces and logs path](platform/T11-traces-logs-path.md) — M
-- [ ] [T12 Dashboards and exporters](platform/T12-dashboards-exporters.md) — M
+### Phase 3: Browser login
+- [ ] [T05 BFF login and token relay](identity/T05-bff-login.md) — M
+- [ ] [T06 Web session and account menu](identity/T06-web-session.md) — M
 
-### Checkpoint 3: Observability
-- [ ] Spec criterion 5: Prometheus shows `http_server_requests_seconds_count` for backend
-- [ ] Ping trace in Tempo; its log line in Loki has the same `trace_id`
+### Checkpoint 3: Browser login
+- [ ] Log in through the web app; the header shows the display name; `/api/v1/me` returns `emailVerified: true` (criterion 1)
+- [ ] Browser storage holds no token
 - [ ] Human review
 
-### Phase 4: Edge and web
-- [ ] [T13 BFF skeleton](platform/T13-bff-skeleton.md) — M
-- [ ] [T14 Media worker skeleton](platform/T14-media-worker-skeleton.md) — S
-- [ ] [T15 Web tooling](platform/T15-web-tooling.md) — M
-- [ ] [T16 Web app shell](platform/T16-web-app-shell.md) — M
-- [ ] [T17 API client generation](platform/T17-api-client.md) — M
-- [ ] [T18 E2E setup](platform/T18-e2e-setup.md) — S
+### Phase 4: Profile
+- [ ] [T07 Edit profile](identity/T07-edit-profile.md) — M
+- [ ] [T08 Avatar upload](identity/T08-avatar-upload.md) — M
 
-### Checkpoint 4: Edge and web
-- [ ] Spec criterion 4: ping through BFF gives one trace with BFF and backend spans
-- [ ] Spec criterion 7: web shell runs; web test and lint pass
+### Checkpoint 4: Profile
+- [ ] Profile form saves; validation errors show per field; avatar shows after upload
 - [ ] Human review
 
-### Phase 5: CI and security
-- [ ] [T19 CI build and test stages](platform/T19-ci-build-test.md) — S
-- [ ] [T20 Security scans](platform/T20-security-scans.md) — M
-- [ ] [T21 Images and SBOM](platform/T21-images-sbom.md) — M
-- [ ] [T22 Load test setup](platform/T22-load-test-setup.md) — S
+### Phase 5: Account lifecycle
+- [ ] [T09 Keycloak admin adapter](identity/T09-keycloak-admin-adapter.md) — M
+- [ ] [T10 Identity events to Kafka](identity/T10-identity-events.md) — S
+- [ ] [T11 Become instructor](identity/T11-become-instructor.md) — M
+- [ ] [T12 Delete account and suspend user](identity/T12-delete-suspend.md) — M
+- [ ] [T13 Identity E2E](identity/T13-identity-e2e.md) — M
 
 ### Checkpoint 5: Complete
-- [ ] All 7 success criteria in SPEC-platform.md pass
+- [ ] All 6 success criteria in SPEC-identity.md pass
 - [ ] Human review, then mark the spec `implemented`
 
 ## Parallel work
 
 | Can run in parallel | Reason |
 |---|---|
-| T01–T05 and T06–T08 | Maven and Compose do not share files. Only T09 needs both phases. |
-| T03, T04, T05 | Independent files after T02 |
-| T07, T08 | Independent Compose services |
-| T14, T15–T16 | Worker and web do not share files |
-| T22 and T19–T21 | k6 does not touch CI |
+| T07–T08, T09, T10 | Profile, Keycloak adapter, and events do not share files |
+| T11 and T12 | Different use cases; both use T09 and T10 |
 
-Must be sequential: changes to `infra/compose.yaml` (T06 → T07 → T08 → T10 → T11 → T12 → T22) because each task edits the same file.
+Must be sequential: changes to `infra/keycloak/marketplace-realm.json` (T01 → T02) and to the BFF security setup (T05 → T11 → T12).
+
+## Ask first (project rule: new dependencies, CI, event contracts)
+
+| Task | Item | Why |
+|---|---|---|
+| T03 | `spring-boot-starter-oauth2-resource-server`, `spring-security-test` | JWT validation in the backend |
+| T05 | `spring-boot-starter-oauth2-client` in `bff-gateway` | Authorization Code + PKCE, token relay |
+| T07 | `react-hook-form`, `zod`, `@hookform/resolvers` | Spec names React Hook Form + Zod |
+| T08 | AWS SDK v2 `s3` (presigner only) | Presigned PUT URL to RustFS |
+| T10 | `spring-modulith-events-kafka`; new public event records in `identity.api` | Outbox to Kafka (`@Externalized`) |
 
 ## Risks and Mitigations
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Spring Boot 4 / Spring Cloud 2025.1 / Spring Modulith 2 version mismatch | High | T01 pins versions with the Spring Cloud BOM; T13 fails fast if the gateway does not start. |
-| Podman machine memory: 14+ containers | Medium | Podman machine with 12 GB (`--memory 12288`). OpenSearch heap 512 MB, Kafka heap 512 MB, Keycloak dev mode. Document ≥ 16 GB host RAM. |
-| Testcontainers on Podman (Ryuk, Docker API socket) | Medium | Rootful Podman machine; `docker.host` in `.testcontainers.properties`; `TESTCONTAINERS_RYUK_DISABLED=true` as last resort (T09). |
-| Windows line endings break shell scripts in containers | Medium | `.gitattributes` with `*.sh text eol=lf` in T01. |
-| Gitleaks and CI need a Git repository; the workspace is not one | Medium | T19–T20 are written but verified only after the user runs `git init` and pushes. |
-| RustFS is young (1.0 in 2026). It replaced MinIO: the MinIO community edition went into maintenance mode in 2025, and its Docker Hub images are no longer published. | Low | Only the S3 API is used, behind ports (`FileStoragePort`, `AvatarStoragePort`). AWS S3, SeaweedFS, or Garage stay possible as a Compose change. |
-| Jib base image for the worker needs FFmpeg | Low | T21 uses a pinned base image with FFmpeg, or a Dockerfile for the worker only. |
+| Keycloak has no built-in "OTP for role X" required action | Medium | T02 uses a copy of the browser flow with "Condition - user role" and a conditional OTP step per privileged role. |
+| Issuer differs between browser (`localhost:8180`) and containers | Medium | Compose already fixes `KC_HOSTNAME`; the backend validates issuer `http://localhost:8180/realms/marketplace` and fetches keys from the back channel URL. |
+| Stale roles after "Become instructor" | Medium | T11 forces a token refresh in the BFF after a 2xx; IT checks the next `/api/v1/me`. |
+| In-memory BFF session is lost on restart | Low | Accepted for this plan; the `bff-gateway` plan moves it to Valkey. |
+| Keycloak container start time in IT (~15 s) | Low | One shared container per test JVM (`TestcontainersConfiguration`). |
 
 ## Open Questions
 
-1. Git host: GitHub Actions is assumed for T19–T21. Confirm or name another host.
-2. Can your Podman machine get 12 GB memory (`podman machine init --memory 12288`)?
+1. US-1.2 (Google login): no Google OAuth client for local tests (spec open question 1). Not in this plan until answered.
+2. Instructor terms text: T11 uses a placeholder text with version `2026-11` (spec open question 2).

@@ -12,7 +12,7 @@ Online course marketplace (Udemy-style). The repository has only planning docume
 | `docs/architecture.md` | Solution architecture, Hexagonal CRUD reference (§9), security (§6), observability (§11) |
 | `spec/capability-map.md` | Module ids, dependency direction, build order, cross-module decisions — the index of all specs |
 | `spec/SPEC-<module>.md` | One spec per module. `SPEC-platform.md` defines code style, testing, boundaries for all modules |
-| `tasks/plan.md`, `tasks/todo.md` | Plan and checklist for the current module (now: `platform`) |
+| `tasks/plan.md`, `tasks/todo.md` | Plan and checklist for the current module (now: `identity`). Finished plans move to `tasks/<module>/plan.md` and `todo.md` |
 | `tasks/<module>/Txx-*.md` | One file per task (user preference): acceptance criteria, verification, files |
 
 ## Workflow
