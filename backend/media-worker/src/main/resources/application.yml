@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: media-worker
+  profiles:
+    # "local" sends traces to Alloy (application-local.yml). Tests activate "test" instead.
+    default: local
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  # The only HTTP port, for Actuator. No business traffic reaches the worker over HTTP (it reads Kafka).
+  port: ${MANAGEMENT_PORT:8092}
+
+logging:
+  structured:
+    format:
+      # Same JSON format as marketplace-api (T11): ECS with trace.id and span.id.
+      console: ecs
+    json:
+      rename:
+        traceId: trace.id
+        spanId: span.id
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      # Show the ffmpeg details (version or error) locally; production restricts this to an authorized role.
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  otlp:
+    metrics:
+      export:
+        # Prometheus scrapes metrics; the OpenTelemetry starter would also push them.
+        enabled: false
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}

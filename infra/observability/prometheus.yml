@@ -26,6 +26,14 @@ scrape_configs:
         labels:
           service: bff-gateway
 
+  - job_name: media-worker
+    metrics_path: /actuator/prometheus
+    static_configs:
+      # The worker's only HTTP port: Actuator, no business endpoints.
+      - targets: ["devhost:8092"]
+        labels:
+          service: media-worker
+
   # Infrastructure exporters (infra/compose.yaml), reached by compose service name.
   - job_name: postgres
     static_configs:

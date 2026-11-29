@@ -27,7 +27,7 @@ A task is done only when its learning note `docs/learn/platform/<task file name>
 
 ## Phase 4: Edge and web
 - [x] [T13 BFF skeleton](platform/T13-bff-skeleton.md) · note: [docs/learn/platform/T13-bff-skeleton.md](../docs/learn/platform/T13-bff-skeleton.md)
-- [ ] [T14 Media worker skeleton](platform/T14-media-worker-skeleton.md)
+- [x] [T14 Media worker skeleton](platform/T14-media-worker-skeleton.md) · note: [docs/learn/platform/T14-media-worker-skeleton.md](../docs/learn/platform/T14-media-worker-skeleton.md)
 - [ ] [T15 Web tooling](platform/T15-web-tooling.md)
 - [ ] [T16 Web app shell](platform/T16-web-app-shell.md)
 - [ ] [T17 API client generation](platform/T17-api-client.md)

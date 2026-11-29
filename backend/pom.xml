@@ -22,7 +22,7 @@
     <modules>
         <module>marketplace-api</module>
         <module>bff-gateway</module>
-        <!-- Added by a later task: media-worker (T14). -->
+        <module>media-worker</module>
     </modules>
 
     <properties>
