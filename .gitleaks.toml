@@ -1,0 +1,20 @@
+# Gitleaks configuration: the default rules plus one narrow exception.
+# Run: gitleaks git . --config .gitleaks.toml   (CI job "gitleaks" scans the full history)
+
+title = "course marketplace"
+
+[extend]
+useDefault = true
+
+# infra/.env.example holds every secret name with an obviously fake local value (SPEC-platform, Security baseline).
+# Both conditions must match: the file AND a known dummy value. A real-looking secret in the same file still fails.
+[[allowlists]]
+description = "Dummy local values in infra/.env.example"
+condition = "AND"
+paths = ['''^infra/\.env\.example$''']
+regexTarget = "secret"
+regexes = [
+  '''^local-[a-z0-9-]+$''',
+  '''^Local-Opensearch-2026$''',
+  '''^marketplace-admin$''',
+]

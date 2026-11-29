@@ -1,0 +1,22 @@
+# Semgrep skips these paths. A .semgrepignore replaces Semgrep's built-in defaults, so they are repeated here.
+
+# Generated code (Orval, T17): never edited by hand; findings belong in the backend contract or orval.config.ts.
+frontend/src/shared/api/generated/
+
+# Reviewed exception, not a rule exclusion: public-assets is public by design (architecture.md "public-assets":
+# course images, avatars). Anonymous GetObject only; T08 verified list and write are refused.
+# Any other bucket policy is still scanned by json.aws.security.public-s3-policy-statement.
+infra/rustfs/public-assets-policy.json
+
+# Dependencies and build output
+node_modules/
+target/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+
+# Lockfiles and minified bundles
+package-lock.json
+*.min.js

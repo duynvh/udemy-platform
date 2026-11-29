@@ -1,5 +1,5 @@
-# CI stages C1–C4 (spec/SPEC-platform.md, CI pipeline): checkout, format and lint, unit tests, integration tests.
-# Security scans, images, and SBOM (C5–C8) come in T20 and T21.
+# CI stages C1–C5 (spec/SPEC-platform.md, CI pipeline): checkout, format and lint, unit tests, integration tests,
+# security scans. Images and SBOM (C6–C8) come in T21.
 name: CI
 
 on:
@@ -19,6 +19,10 @@ concurrency:
 env:
   JAVA_VERSION: "25"
   NODE_VERSION: "24"
+  # Scanner images pinned by digest (tag in the name for readers). Update tag and digest together.
+  SEMGREP_IMAGE: docker.io/semgrep/semgrep:1.187.0@sha256:4150825595755b157d47ddd05d263814b5429617336faa645f3ad15892ca946d
+  GITLEAKS_IMAGE: docker.io/zricethezav/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
+  TRIVY_IMAGE: docker.io/aquasec/trivy:0.76.2@sha256:6fa071ef8daa2e58b90cbf1710bedca91adbb3bf98693533226f442035b836a6
 
 jobs:
   # ---------- C2: format and lint ----------
@@ -145,3 +149,76 @@ jobs:
             backend/*/target/surefire-reports/
             backend/*/target/failsafe-reports/
           retention-days: 7
+
+  # ---------- C5: security scans (run in parallel with the test jobs; any job failing blocks the merge) ----------
+
+  semgrep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Upload of the SARIF report to GitHub code scanning (shown on the pull request).
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Scanners run with `docker run`: JavaScript actions cannot run inside the Alpine-based scanner images.
+      - name: Semgrep scan (Java, TypeScript, OWASP Top 10, secrets)
+        run: >-
+          docker run --rm -v "${PWD}:/src" -w /src "${SEMGREP_IMAGE}"
+          semgrep scan --metrics off
+          --config p/java --config p/typescript --config p/owasp-top-ten --config p/secrets
+          --sarif-output=semgrep.sarif .
+      - name: Upload SARIF to code scanning
+        if: always() && hashFiles('semgrep.sarif') != ''
+        uses: github/codeql-action/upload-sarif@e274593ecfcbcdc39c8f034978d84614cebcb71d # v4.39.5
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+      # Gate: Semgrep severity ERROR is SARIF level "error" (high); warnings are reported, not blocking.
+      - name: Fail on error-level findings
+        run: |
+          errors=$(jq '[.runs[].results[] | select(.level == "error")] | length' semgrep.sarif)
+          echo "Semgrep error-level findings: ${errors}"
+          test "${errors}" -eq 0
+
+  gitleaks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: a secret removed in a later commit is still leaked.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks (full Git history)
+        # safe.directory: the container's user differs from the checkout owner.
+        run: >-
+          docker run --rm -v "${PWD}:/repo"
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          "${GITLEAKS_IMAGE}"
+          git /repo --config /repo/.gitleaks.toml --redact --no-banner --exit-code 1
+
+  dependency-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+          cache-dependency-path: backend/**/pom.xml
+      # Trivy reads pom.xml files; without a local repository it downloads every parent POM and BOM
+      # one by one, and Maven Central answers 429 Too Many Requests. Maven fills ~/.m2 first (cached).
+      - name: Resolve Maven dependencies
+        working-directory: backend
+        run: ./mvnw --batch-mode --no-transfer-progress dependency:resolve dependency:resolve-plugins
+      - name: Trivy dependency scan (Maven and npm lockfile)
+        run: >-
+          docker run --rm -v "${PWD}:/repo:ro" -v "${HOME}/.m2:/root/.m2:ro" -w /repo "${TRIVY_IMAGE}"
+          fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --offline-scan --no-progress .
