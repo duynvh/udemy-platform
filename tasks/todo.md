@@ -35,7 +35,7 @@ A task is done only when its learning note `docs/learn/platform/<task file name>
 - [ ] **Checkpoint 4:** one trace BFF → backend · web shell runs · web test and lint pass · human review
 
 ## Phase 5: CI and security
-- [ ] [T19 CI build and test stages](platform/T19-ci-build-test.md)
+- [x] [T19 CI build and test stages](platform/T19-ci-build-test.md) · note: [docs/learn/platform/T19-ci-build-test.md](../docs/learn/platform/T19-ci-build-test.md)
 - [ ] [T20 Security scans](platform/T20-security-scans.md)
 - [ ] [T21 Images and SBOM](platform/T21-images-sbom.md)
 - [ ] [T22 Load test setup](platform/T22-load-test-setup.md)
